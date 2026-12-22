@@ -4,6 +4,7 @@ import { defineConfig } from 'vitepress'
 const article = (text: string, link: string) => ({ text, link })
 
 export default defineConfig({
+  base: '/space-knowledge-base/',
   lang: 'ru-RU',
   title: 'Космос рядом',
   description: 'База знаний о космосе и астрономии',
