@@ -1,0 +1,29 @@
+.env
+.env.*
+!.env.example
+
+# Node.js / VitePress
+node_modules/
+site/docs/.vitepress/cache/
+site/docs/.vitepress/dist/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Java / Maven
+target/
+*.jar
+*.class
+
+# IDE и ОС
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

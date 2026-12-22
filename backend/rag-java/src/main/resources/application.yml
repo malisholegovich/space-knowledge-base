@@ -1,0 +1,20 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/astronomy_rag}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+
+rag:
+  documents-path: ${RAG_DOCUMENTS_PATH:../../site/docs}
+  embedding:
+    url: ${OLLAMA_URL:http://localhost:11434/api/embed}
+    model: ${OLLAMA_EMBEDDING_MODEL:bge-m3}
+  search:
+    top-k: 5
