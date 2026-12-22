@@ -5,13 +5,17 @@ type Source = { title?: string; url?: string }
 type Message = { role: 'user' | 'assistant'; content: string; sources?: Source[] }
 
 const messages = ref<Message[]>([
-  { role: 'assistant', content: 'Привет! Я AI-ассистент базы знаний «Космос рядом». Задай вопрос о космосе, планетах или астрономических явлениях. Я постараюсь найти ответ в материалах проекта.' }
+  {
+    role: 'assistant',
+    content:
+        'Привет! Я AI-ассистент базы знаний «Космос рядом». Задай вопрос о космосе, планетах или астрономических явлениях. Я постараюсь найти ответ в материалах проекта.'
+  }
 ])
 const question = ref('')
 const loading = ref(false)
 const error = ref('')
 const history = ref<HTMLElement | null>(null)
-const apiUrl = import.meta.env.VITE_ASSISTANT_API_URL || '/api/chat'
+const apiUrl = (import.meta.env.VITE_ASSISTANT_API_URL || 'http://127.0.0.1:8000/api/ask').trim()
 const canSend = computed(() => question.value.trim().length > 0 && !loading.value)
 
 async function send() {
@@ -22,14 +26,17 @@ async function send() {
   error.value = ''
   loading.value = true
   await scrollDown()
+
   try {
     const response = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: text })
+      body: JSON.stringify({ question: text, top_k: 4 })
     })
-    if (!response.ok) throw new Error(`Сервер ответил с ошибкой ${response.status}`)
-    const data = await response.json()
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      throw new Error(data.detail || `Сервер ответил с ошибкой ${response.status}`)
+    }
     messages.value.push({
       role: 'assistant',
       content: data.answer || data.response || 'Ассистент не вернул текст ответа.',
@@ -65,26 +72,42 @@ async function scrollDown() {
     </div>
 
     <div ref="history" class="assistant-history" aria-live="polite">
-      <article v-for="(message, index) in messages" :key="index" class="chat-message" :class="message.role">
+      <article
+          v-for="(message, index) in messages"
+          :key="index"
+          class="chat-message"
+          :class="message.role"
+      >
         <div class="message-avatar">{{ message.role === 'user' ? 'Вы' : '✦' }}</div>
         <div class="message-body">
           <div class="message-text">{{ message.content }}</div>
           <div v-if="message.sources?.length" class="source-list">
             <div class="source-caption">Источники из базы знаний</div>
-            <a v-for="(source, i) in message.sources" :key="i"
-               :href="source.url || '#'" class="source-link">
+            <a
+                v-for="(source, i) in message.sources"
+                :key="i"
+                :href="source.url || '#'"
+                class="source-link"
+            >
               {{ source.title || `Источник ${i + 1}` }} <span>↗</span>
             </a>
           </div>
         </div>
       </article>
-      <div v-if="loading" class="typing"><span></span><span></span><span></span> Ассистент ищет ответ…</div>
+      <div v-if="loading" class="typing">
+        <span></span><span></span><span></span> Ассистент ищет ответ…
+      </div>
     </div>
 
     <form class="assistant-input" @submit.prevent="send">
-      <textarea v-model="question" rows="1" maxlength="2000"
-        placeholder="Например: почему у Сатурна есть кольца?"
-        aria-label="Ваш вопрос" @keydown.enter.exact.prevent="send"></textarea>
+      <textarea
+          v-model="question"
+          rows="1"
+          maxlength="2000"
+          placeholder="Например: почему у Сатурна есть кольца?"
+          aria-label="Ваш вопрос"
+          @keydown.enter.exact.prevent="send"
+      ></textarea>
       <button type="submit" :disabled="!canSend" aria-label="Отправить вопрос">↑</button>
     </form>
     <p class="assistant-footnote">Ответы должны формироваться на основе материалов базы знаний.</p>
