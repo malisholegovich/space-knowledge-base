@@ -6,7 +6,7 @@ on:
     paths:
       - "site/**"
       - ".github/workflows/deploy.yml"
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -37,6 +37,8 @@ jobs:
 
       - name: Build VitePress site
         working-directory: site
+        env:
+          VITE_ASSISTANT_API_URL: ${{ vars.VITE_ASSISTANT_API_URL }}
         run: npm run docs:build
 
       - name: Upload artifact

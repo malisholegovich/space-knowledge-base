@@ -1,0 +1,26 @@
+name: Update RAG Index
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "site/docs/**/*.md"
+  workflow_dispatch: {}
+
+jobs:
+  reindex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger RAG reindex
+        env:
+          RAG_REINDEX_URL: ${{ secrets.RAG_REINDEX_URL }}
+          RAG_REINDEX_TOKEN: ${{ secrets.RAG_REINDEX_TOKEN }}
+        run: |
+          if [ -z "$RAG_REINDEX_URL" ]; then
+            echo "Секрет RAG_REINDEX_URL не задан — автоматическая переиндексация пропущена."
+            echo "Локально выполните: curl -X POST http://localhost:8081/api/rag/reindex"
+            exit 0
+          fi
+
+          curl --fail --show-error -X POST "$RAG_REINDEX_URL" \
+            -H "Authorization: Bearer $RAG_REINDEX_TOKEN"
