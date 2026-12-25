@@ -10,6 +10,7 @@ from backend.assistant.generator import (
 from backend.assistant.llm_client import FallbackLLMClient, LLMClientError
 from backend.config import Settings
 from backend.main import create_app
+from backend.rag.search import _normalize_path, _normalize_score, search as rag_search
 
 
 class DummyLLM:
@@ -190,3 +191,24 @@ def test_fallback_model_on_network_error() -> None:
     body = res.json()
     assert body["found_in_kb"] is True
     assert body["model"] == "gemini-3.5-flash-lite"
+
+
+def test_local_rag_search_on_space_docs() -> None:
+    settings = make_settings(rag_mode="local")
+    if not settings.resolved_docs_dir().is_dir():
+        pytest.skip("Папка site/docs не найдена")
+
+    results = rag_search("Из чего состоит атмосфера Марса?", top_k=3, settings=settings)
+    assert len(results) > 0
+    assert any("mars.md" in item["path"] for item in results)
+    assert all(item["path"] not in {"docs/index.md", "docs/assistant.md"} for item in results)
+
+    offtopic = rag_search("Рецепт борща со сметаной", top_k=3, settings=settings)
+    assert all((item["score"] or 0.0) < settings.min_relevance_score for item in offtopic)
+
+
+def test_rag_java_normalization_helpers() -> None:
+    assert _normalize_path({"sourcePath": "solar-system/mars.md"}) == "docs/solar-system/mars.md"
+    assert _normalize_path({"sourcePath": "site/docs/solar-system/mars.md"}) == "docs/solar-system/mars.md"
+    assert _normalize_score(0.0328) == 1.0
+    assert _normalize_score(0.0164) == 0.5

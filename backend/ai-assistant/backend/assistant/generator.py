@@ -42,8 +42,10 @@ def build_vitepress_url(path: str, site_base_url: str) -> str:
         cleaned = cleaned[2:]
     cleaned = cleaned.lstrip("/")
 
-    # В VitePress статьи лежат в docs/, но в URL этот префикс не попадает
-    if cleaned.startswith("docs/"):
+    # В VitePress статьи лежат в docs/ (или site/docs/), в URL этот префикс не попадает
+    if cleaned.startswith("site/docs/"):
+        cleaned = cleaned[len("site/docs/"):]
+    elif cleaned.startswith("docs/"):
         cleaned = cleaned[len("docs/"):]
 
     if cleaned.endswith("/index.md"):

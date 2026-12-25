@@ -36,8 +36,13 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=45.0, ge=5.0, le=300.0)
     llm_proxy_url: str = ""
 
+    rag_mode: Literal["auto", "rag-java", "local"] = "auto"
+    rag_service_url: str = "http://127.0.0.1:8081"
+    rag_timeout_seconds: float = Field(default=15.0, ge=1.0, le=120.0)
+    rag_docs_path: str = "../../site/docs"
+
     min_relevance_score: float = Field(default=0.25, ge=0.0, le=1.0)
-    site_base_url: str = "http://localhost:5173"
+    site_base_url: str = "http://localhost:5173/space-knowledge-base"
     cors_origins: str = "*"
 
     def active_model_name(self) -> str:
@@ -55,6 +60,12 @@ class Settings(BaseSettings):
         if not raw or raw == "*":
             return ["*"]
         return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+
+    def resolved_docs_dir(self) -> Path:
+        raw = Path(self.rag_docs_path)
+        if raw.is_absolute():
+            return raw.resolve()
+        return (BASE_DIR / raw).resolve()
 
 
 @lru_cache(maxsize=1)

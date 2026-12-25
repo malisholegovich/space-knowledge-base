@@ -56,8 +56,8 @@ def create_app(
 ) -> FastAPI:
     cfg = settings or get_settings()
     gen = generator or AnswerGenerator(cfg)
-    do_search = search_fn or rag_search.search
-    rag_mode = getattr(rag_search, "RAG_MODE", "rag")
+    custom_search = search_fn is not None
+    do_search = search_fn or (lambda q, k: rag_search.search(q, k, settings=cfg))
 
     app = FastAPI(title="Knowledge Base AI Assistant API", version="1.0.0")
 
@@ -81,12 +81,13 @@ def create_app(
 
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
+        active_rag = "custom" if custom_search else rag_search.get_active_rag_mode(cfg)
         return HealthResponse(
             status="ok",
             provider=cfg.llm_provider,
             model=cfg.active_model_name(),
             site_base_url=cfg.site_base_url,
-            rag_mode=rag_mode,
+            rag_mode=active_rag,
         )
 
     @app.post("/api/ask", response_model=AskResponse)

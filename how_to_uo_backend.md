@@ -180,16 +180,18 @@ pip install httpx
 # Провайдер LLM и API-ключ (пример для Groq)
 LLM_PROVIDER=groq
 GROQ_API_KEY=<ВАШ_API_КЛЮЧ>
-LLM_MODEL=qwen/qwen3.8-27b
+GROQ_MODEL=qwen/qwen3.8-27b
 
 # Базовый URL сайта (для формирования ссылок на статьи в источниках)
-SITE_BASE_URL=[https://malisholegovich.github.io/space-knowledge-base/](https://malisholegovich.github.io/space-knowledge-base/)
+SITE_BASE_URL=https://malisholegovich.github.io/space-knowledge-base
 
 # Разрешённые источники для CORS (домен GitHub Pages без пути и локальный VitePress)
-CORS_ORIGINS=[https://malisholegovich.github.io](https://malisholegovich.github.io),http://localhost:5173
+CORS_ORIGINS=https://malisholegovich.github.io,http://localhost:5173
 
-# Адрес локального Java RAG-сервиса
-RAG_SERVICE_URL=[http://127.0.0.1:8081](http://127.0.0.1:8081)
+# Режим RAG: auto (использует rag-java, а если он не запущен — локальный поиск по site/docs), rag-java или local
+RAG_MODE=auto
+RAG_SERVICE_URL=http://127.0.0.1:8081
+RAG_DOCS_PATH=../../site/docs
 ```
 
 > Точные имена переменных LLM при необходимости сверьте с `backend/ai-assistant/backend/config.py`.
@@ -208,13 +210,13 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 1. Проверьте статус и активный режим RAG:
    ```bash
-   curl [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+   curl http://127.0.0.1:8000/health
    ```
-   В ответе должно быть `"rag_mode": "rag-java"` (а не `"mock"`).
+   В ответе будет `"rag_mode": "rag-java"` (если запущен и проиндексирован Java RAG) или `"local-docs"` (встроенный поиск по `site/docs`).
 
 2. Отправьте тестовый вопрос на русском (через Python, чтобы избежать искажения кодировки кириллицы в консоли Windows):
    ```bash
-   python -c "import httpx; r = httpx.post('[http://127.0.0.1:8000/api/ask](http://127.0.0.1:8000/api/ask)', json={'question': 'Как выглядит Марс с Земли?'}, timeout=60, trust_env=False); print(r.status_code); print(r.json())"
+   python -c "import httpx; r = httpx.post('http://127.0.0.1:8000/api/ask', json={'question': 'Как выглядит Марс с Земли?'}, timeout=60, trust_env=False); print(r.status_code); print(r.json())"
    ```
    Ожидаемый результат: статус `200`, `"found_in_kb": True`, ответ по материалам статьи и валидные ссылки в массиве `sources`.
 

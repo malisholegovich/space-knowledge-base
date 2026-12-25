@@ -48,7 +48,8 @@ public class IndexingService {
             List<Path> files = paths
                     .filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString().toLowerCase().endsWith(".md"))
-                    .filter(path -> !containsIdeaDirectory(documentsPath.relativize(path)))
+                    .filter(path -> !containsHiddenDirectory(documentsPath.relativize(path)))
+                    .filter(path -> !isServicePage(documentsPath.relativize(path)))
                     .sorted()
                     .toList();
 
@@ -88,13 +89,21 @@ public class IndexingService {
         }
     }
 
-    private boolean containsIdeaDirectory(Path relativePath) {
+    private boolean containsHiddenDirectory(Path relativePath) {
         for (Path part : relativePath) {
-            if (part.toString().equalsIgnoreCase(".idea")) {
+            if (part.toString().startsWith(".")) {
                 return true;
             }
         }
         return false;
+    }
+
+    private boolean isServicePage(Path relativePath) {
+        if (relativePath.getNameCount() != 1) {
+            return false;
+        }
+        String name = relativePath.getFileName().toString().toLowerCase();
+        return name.equals("index.md") || name.equals("assistant.md");
     }
 
     private String categoryFrom(String relativePath) {
