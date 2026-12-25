@@ -36,7 +36,7 @@ space-knowledge-base/
 
 1. **Скачать репозиторий (`clone`) — выполняется один раз:**
    ```bash
-   git clone [https://github.com/malisholegovich/space-knowledge-base.git](https://github.com/malisholegovich/space-knowledge-base.git)
+   git clone https://github.com/malisholegovich/space-knowledge-base.git
    cd space-knowledge-base
    ```
 
