@@ -18,6 +18,29 @@ const history = ref<HTMLElement | null>(null)
 const apiUrl = (import.meta.env.VITE_ASSISTANT_API_URL || 'http://127.0.0.1:8000/api/ask').trim()
 const canSend = computed(() => question.value.trim().length > 0 && !loading.value)
 
+async function fetchWithRetry(url: string, body: string, retries = 1, timeoutMs = 25000) {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: controller.signal
+      })
+      clearTimeout(timer)
+      return response
+    } catch (err) {
+      clearTimeout(timer)
+      lastError = err
+      if (attempt === retries) throw err
+    }
+  }
+  throw lastError
+}
+
 async function send() {
   const text = question.value.trim()
   if (!text || loading.value) return
@@ -28,11 +51,7 @@ async function send() {
   await scrollDown()
 
   try {
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: text, top_k: 4 })
-    })
+    const response = await fetchWithRetry(apiUrl, JSON.stringify({ question: text, top_k: 4 }))
     const data = await response.json().catch(() => ({}))
     if (!response.ok) {
       throw new Error(data.detail || `Сервер ответил с ошибкой ${response.status}`)
