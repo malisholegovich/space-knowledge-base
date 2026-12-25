@@ -67,6 +67,7 @@ class _LocalChunk:
     path: str
     heading: str
     content: str
+    chunk_index: int
     title_tokens: set[str]
     heading_tokens: set[str]
     tag_tokens: set[str]
@@ -195,6 +196,7 @@ class _LocalMarkdownIndex:
                         path=full_path,
                         heading=heading,
                         content=content,
+                        chunk_index=len(result),
                         title_tokens=title_tokens,
                         heading_tokens=set(_tokenize(heading)),
                         tag_tokens=tag_tokens,
@@ -268,6 +270,13 @@ class _LocalMarkdownIndex:
             # Если из длинного запроса совпало слишком мало значимых слов, снижаем оценку
             if len(q_unique) >= 3 and matched == 1 and not (q_unique & ch.title_tokens):
                 continue
+
+            # Для коротких обзорных вопросов ("Что такое Марс?") поднимаем введение статьи
+            if len(q_unique) <= 2 and (q_unique & ch.title_tokens):
+                if ch.chunk_index == 0:
+                    bm25 += max_possible_idf * 2.0
+                elif ch.chunk_index == 1:
+                    bm25 += max_possible_idf * 1.2
 
             rank_score = bm25 * (0.45 + 0.55 * coverage)
             norm_score = rank_score / (max_possible_idf * 3.0)
