@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: space-kb-ai-assistant
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/ai-assistant/backend/requirements.txt
+    startCommand: uvicorn backend.main:app --app-dir backend/ai-assistant --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: LLM_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_FALLBACK_MODEL
+        value: openai/gpt-oss-120b
+      - key: RAG_MODE
+        value: local
+      - key: RAG_DOCS_PATH
+        value: ../../site/docs
+      - key: SITE_BASE_URL
+        value: https://malisholegovich.github.io/space-knowledge-base
+      - key: CORS_ORIGINS
+        value: https://malisholegovich.github.io,http://localhost:5173
